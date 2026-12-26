@@ -19,7 +19,7 @@
     width: 1fr;
 }
 
-#editor, #response {
+#editor, #response, #welcome {
     height: 1fr;
 }
 
@@ -29,6 +29,14 @@
 
 TabPane {
     padding: 0;
+}
+
+#welcome {
+    align: center middle;
+}
+
+#logo {
+    width: auto;
 }
 
 #status {

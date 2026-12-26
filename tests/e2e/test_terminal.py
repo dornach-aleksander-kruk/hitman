@@ -83,6 +83,7 @@ def test_open_saved_request_send_and_quit(tmp_path, server_url):
     terminal = Terminal("--dir", str(tmp_path))
     try:
         terminal.wait_for("List users")
+        terminal.wait_for(">_")  # the logo, until there is a response
         terminal.press("\x1bOS")  # F4: focus the request list
         terminal.press("\x1b[B", "\x1b[B", "\r")  # down to the request, open it
         terminal.wait_for("{{base}}/users")
@@ -97,6 +98,7 @@ def test_open_saved_request_send_and_quit(tmp_path, server_url):
         terminal.press("\x12")
         terminal.wait_for("201 Created")
         terminal.wait_for('"path": "/users"')
+        terminal.wait_for(">_", gone=True)
 
         terminal.press("\x11")  # Ctrl+Q
         assert terminal.wait_for_exit() == 0

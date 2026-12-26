@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from rich.text import Text
 from textual import on, work
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, Vertical
+from textual.containers import Center, Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
@@ -25,6 +25,7 @@ from textual.widgets import (
 from hitman.assertions import TestResult
 from hitman.http_client import RequestError, pretty_body
 from hitman.kvtext import format_pairs, parse_pairs
+from hitman.logo import LOGO
 from hitman.models import AUTH_TYPES, BODY_TYPES, METHODS, Auth, Request, Response
 from hitman.runner import run_request
 from hitman.screens import ConfirmScreen, EnvironmentScreen, SaveScreen
@@ -41,6 +42,8 @@ time < 500
 header content-type contains json
 json user.name == "Ada"
 json items.length > 0"""
+
+_NO_RESPONSE = "No response yet"
 
 RequestKey = tuple[str, str]
 
@@ -91,7 +94,9 @@ class HitmanApp(App[None]):
                         yield TextArea(id="body", placeholder="Body (form: name=value per line)")
                     with TabPane("Tests"):
                         yield TextArea(id="tests", placeholder=_TESTS_HELP)
-                yield Static("No response yet", id="status", markup=False)
+                yield Static(_NO_RESPONSE, id="status", markup=False)
+                with Center(id="welcome"):
+                    yield Static(LOGO, id="logo")
                 with TabbedContent(id="response"):
                     with TabPane("Response"):
                         yield TextArea(id="response-body", read_only=True)
@@ -124,7 +129,7 @@ class HitmanApp(App[None]):
         self.query_one("#body-type", Select).value = request.body_type
         self.query_one("#body", TextArea).text = request.body
         self.query_one("#tests", TextArea).text = "\n".join(request.tests)
-        self._show_response("No response yet")
+        self._show_response(_NO_RESPONSE)
         self.sub_title = " / ".join(key) if key else "New request"
         self._saved = self._read_form()
 
@@ -354,6 +359,8 @@ class HitmanApp(App[None]):
         label = self.query_one("#status", Static)
         label.update(status)
         label.set_classes(kind)
+        self.query_one("#welcome").display = status == _NO_RESPONSE
+        self.query_one("#response").display = status != _NO_RESPONSE
         text, language = pretty_body(response) if response else ("", None)
         body = self.query_one("#response-body", TextArea)
         body.language = language if len(text) <= _MAX_HIGHLIGHTED_CHARS else None
