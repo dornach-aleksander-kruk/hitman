@@ -31,7 +31,9 @@ def build_request(client: httpx.AsyncClient, request: Request) -> httpx.Request:
     if request.body_type != "none":
         body = request.body
         if request.body_type == "form":
-            pairs = [(p.key, p.value) for p in parse_pairs(body, "=") if p.enabled]
+            pairs: list[tuple[str, str | int | float | bool | None]] = [
+                (p.key, p.value) for p in parse_pairs(body, "=") if p.enabled
+            ]
             body = str(httpx.QueryParams(pairs))
         content = body.encode()
         content_type = {
