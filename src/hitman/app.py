@@ -44,6 +44,7 @@ class HitmanApp(App[None]):
         ("f3", "new_environment", "New env"),
         ("f4", "focus_requests", "Requests"),
         ("f8", "delete", "Delete"),
+        ("f9", "rename", "Rename"),
     ]
 
     def __init__(self, storage: Storage) -> None:
@@ -182,7 +183,9 @@ class HitmanApp(App[None]):
         key = self.current
         if key is None:
             collections = self.storage.list_collections()
-            key = await self.push_screen_wait(SaveScreen(collections[0] if collections else ""))
+            key = await self.push_screen_wait(
+                SaveScreen("Save request", collections[0] if collections else "")
+            )
             if key is None:
                 return
             if self.storage.request_exists(*key) and not await self.push_screen_wait(
@@ -212,11 +215,31 @@ class HitmanApp(App[None]):
         if await self.push_screen_wait(ConfirmScreen(f"Delete {' / '.join(key)}?", "Delete")):
             try:
                 self.storage.delete_request(*key)
-            except (StorageError, OSError) as error:
+            except StorageError as error:
                 self._error(error)
                 return
             self._show_request(None, Request(name=""))
             self._reload_tree()
+
+    @work(group="dialog", exclusive=True)
+    async def action_rename(self) -> None:
+        """Rename or move the open request. Unsaved edits stay in the form."""
+        key = self.current
+        if key is None:
+            self.notify("Open a saved request first", severity="warning")
+            return
+        target = await self.push_screen_wait(SaveScreen("Rename or move request", *key))
+        if target is None or target == key:
+            return
+        try:
+            self.storage.move_request(key, target)
+        except StorageError as error:
+            self._error(error)
+            return
+        self.current = target
+        self._saved.name = target[1]
+        self.sub_title = " / ".join(target)
+        self._reload_tree()
 
     def action_focus_requests(self) -> None:
         self.query_one("#requests").focus()
@@ -259,6 +282,14 @@ class HitmanApp(App[None]):
                 EnvironmentScreen(environment, self.storage.list_environments())
             )
             if edited is None:
+                return
+            if edited == "delete":
+                confirmed = await self.push_screen_wait(
+                    ConfirmScreen(f"Delete environment {name}?", "Delete")
+                )
+                if name and confirmed:
+                    self.storage.delete_environment(name)
+                    self._reload_environments(None)
                 return
             self.storage.save_environment(edited)
         except StorageError as error:

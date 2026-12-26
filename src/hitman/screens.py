@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -38,15 +40,17 @@ class SaveScreen(ModalScreen[tuple[str, str] | None]):
 
     BINDINGS = [("escape", "dismiss(None)", "Cancel")]
 
-    def __init__(self, collection: str) -> None:
+    def __init__(self, title: str, collection: str, name: str = "") -> None:
         super().__init__()
+        self.dialog_title = title
         self.collection = collection
+        self.request_name = name
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
-            yield Label("Save request")
+            yield Label(self.dialog_title)
             yield Input(self.collection, placeholder="Collection", id="collection")
-            yield Input(placeholder="Request name", id="name")
+            yield Input(self.request_name, placeholder="Request name", id="name")
             with Horizontal(classes="buttons"):
                 yield Button("Cancel", id="cancel")
                 yield Button("Save", id="save", variant="primary")
@@ -70,8 +74,8 @@ class SaveScreen(ModalScreen[tuple[str, str] | None]):
         self.dismiss((collection, name))
 
 
-class EnvironmentScreen(ModalScreen[Environment | None]):
-    """Edit one environment."""
+class EnvironmentScreen(ModalScreen[Environment | Literal["delete"] | None]):
+    """Edit one environment. Returns the new version, or "delete"."""
 
     BINDINGS = [("escape", "dismiss(None)", "Cancel"), ("ctrl+s", "save", "Save")]
 
@@ -94,6 +98,8 @@ class EnvironmentScreen(ModalScreen[Environment | None]):
             yield Label("Variables, one per line: name=value")
             yield TextArea(format_pairs(pairs, "="), id="variables")
             with Horizontal(classes="buttons"):
+                if self.environment:
+                    yield Button("Delete", id="delete", variant="error")
                 yield Button("Cancel", id="cancel")
                 yield Button("Save", id="save", variant="primary")
 
@@ -103,6 +109,10 @@ class EnvironmentScreen(ModalScreen[Environment | None]):
     @on(Button.Pressed, "#cancel")
     def cancel(self) -> None:
         self.dismiss(None)
+
+    @on(Button.Pressed, "#delete")
+    def delete(self) -> None:
+        self.dismiss("delete")
 
     @on(Button.Pressed, "#save")
     def action_save(self) -> None:

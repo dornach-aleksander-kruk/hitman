@@ -8,6 +8,7 @@ Layout::
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import tempfile
@@ -97,8 +98,25 @@ class Storage:
         del data["name"]  # the file name is the request name
         self._write(self._request_path(collection, request.name), data)
 
+    def move_request(self, source: tuple[str, str], target: tuple[str, str]) -> None:
+        """Rename a request and/or move it to another collection, never overwriting."""
+        old, new = self._request_path(*source), self._request_path(*target)
+        if old == new:
+            return
+        try:
+            # On case-insensitive disks "a" and "A" are the same file: allow that rename.
+            if new.exists() and not new.samefile(old):
+                raise StorageError(f"Request already exists: {' / '.join(target)}")
+            new.parent.mkdir(parents=True, exist_ok=True)
+            old.rename(new)
+        except OSError as error:
+            raise StorageError(f"Cannot move {old}: {error}") from error
+        self._remove_if_empty(old.parent)
+
     def delete_request(self, collection: str, name: str) -> None:
-        self._request_path(collection, name).unlink(missing_ok=True)
+        path = self._request_path(collection, name)
+        self._delete(path)
+        self._remove_if_empty(path.parent)
 
     # Environments
 
@@ -116,7 +134,7 @@ class Storage:
         self._write(self._environment_path(environment.name), {"variables": environment.variables})
 
     def delete_environment(self, name: str) -> None:
-        self._environment_path(name).unlink(missing_ok=True)
+        self._delete(self._environment_path(name))
 
     # Files
 
@@ -125,6 +143,18 @@ class Storage:
 
     def _environment_path(self, name: str) -> Path:
         return self.environments_dir / f"{validate_name(name)}.yaml"
+
+    @staticmethod
+    def _delete(path: Path) -> None:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as error:
+            raise StorageError(f"Cannot delete {path}: {error}") from error
+
+    @staticmethod
+    def _remove_if_empty(directory: Path) -> None:
+        with contextlib.suppress(OSError):  # rmdir refuses to remove a non-empty directory
+            directory.rmdir()
 
     @staticmethod
     def _read(path: Path) -> dict[str, Any]:

@@ -46,3 +46,16 @@ def test_invalid_files_raise_storage_error(tmp_path, content):
     path.write_text(content)
     with pytest.raises(StorageError):
         Storage(tmp_path).load_request("api", "bad")
+
+
+def test_move_request_never_overwrites_and_drops_empty_collection(tmp_path):
+    storage = Storage(tmp_path)
+    storage.save_request("a", Request(name="one", url="http://one"))
+    storage.save_request("b", Request(name="two", url="http://two"))
+    with pytest.raises(StorageError, match="already exists"):
+        storage.move_request(("a", "one"), ("b", "two"))
+    assert storage.load_request("b", "two").url == "http://two"
+
+    storage.move_request(("a", "one"), ("b", "uno"))
+    assert storage.list_collections() == ["b"]
+    assert storage.load_request("b", "uno").url == "http://one"

@@ -102,3 +102,42 @@ async def test_quit_from_dialog_still_guards_changes(tmp_path):
         await pilot.pause()
         assert app.is_running
         assert app.query_one("#url", Input).value == "http://draft"
+
+
+async def test_rename_keeps_unsaved_edits(tmp_path):
+    storage = Storage(tmp_path)
+    storage.save_request("api", Request(name="one", url="http://one"))
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        tree = app.query_one("#requests", Tree)
+        tree.select_node(tree.root.children[0].children[0])
+        await pilot.pause()
+        app.query_one("#url", Input).value = "http://edited"
+        await pilot.press("f9")
+        await pilot.pause()
+        app.screen.query_one("#name", Input).value = "uno"
+        await pilot.press("enter")
+        await pilot.pause()
+        assert storage.list_requests("api") == ["uno"]
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert storage.load_request("api", "uno").url == "http://edited"
+        assert storage.list_requests("api") == ["uno"]
+
+
+async def test_delete_environment(tmp_path):
+    storage = Storage(tmp_path)
+    storage.save_environment(Environment("dev", {"a": "1"}))
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        select = app.query_one("#environment", Select)
+        select.value = "dev"
+        await pilot.press("f2")
+        await pilot.pause()
+        await pilot.click("#delete")
+        await pilot.pause()
+        assert storage.list_environments() == ["dev"]
+        await pilot.click("#confirm")
+        await pilot.pause()
+        assert storage.list_environments() == []
+        assert select.value is Select.NULL
