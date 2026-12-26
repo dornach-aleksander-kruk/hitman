@@ -110,3 +110,7 @@ Tests are split into `tests/unit`, `tests/integration` (the UI, driven by Textua
 - Response tests: assertions on status, headers and body
 - MCP server
 - Renaming and moving requests
+
+## License
+
+[MIT](LICENSE)
