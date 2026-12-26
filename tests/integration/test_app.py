@@ -1,0 +1,104 @@
+import json
+
+from textual.widgets import Input, Select, Static, TextArea, Tree
+
+from hitman.app import HitmanApp
+from hitman.models import Environment, Request
+from hitman.screens import ConfirmScreen
+from hitman.storage import Storage
+
+
+async def test_create_environment_send_and_save(tmp_path, server_url):
+    storage = Storage(tmp_path)
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("f3")
+        await pilot.pause()
+        app.screen.query_one("#name", Input).value = "dev"
+        app.screen.query_one("#variables", TextArea).text = f"base={server_url}"
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert app.query_one("#environment", Select).value == "dev"
+
+        app.query_one("#method", Select).value = "POST"
+        app.query_one("#url", Input).value = "{{base}}/users"
+        app.query_one("#params", TextArea).text = "page=2"
+        app.query_one("#body-type", Select).value = "json"
+        app.query_one("#body", TextArea).text = '{"a": 1}'
+        await pilot.press("ctrl+r")
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert str(app.query_one("#status", Static).render()).startswith("201")
+        shown = json.loads(app.query_one("#response-body", TextArea).text)
+        assert shown == {"method": "POST", "path": "/users?page=2", "body": '{"a": 1}'}
+
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        app.screen.query_one("#collection", Input).value = "api"
+        app.screen.query_one("#name", Input).value = "Create user"
+        await pilot.click("#save")
+        await pilot.pause()
+        assert storage.load_request("api", "Create user").url == "{{base}}/users"
+
+
+async def test_open_request_guards_unsaved_changes(tmp_path):
+    storage = Storage(tmp_path)
+    storage.save_request("api", Request(name="one", url="http://one"))
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        url = app.query_one("#url", Input)
+        url.value = "http://draft"
+        tree = app.query_one("#requests", Tree)
+        leaf = tree.root.children[0].children[0]
+
+        tree.move_cursor(leaf)
+        tree.focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        assert isinstance(app.screen, ConfirmScreen)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert url.value == "http://draft"
+
+        await pilot.press("enter")
+        await pilot.pause()
+        await pilot.click("#confirm")
+        await pilot.pause()
+        assert url.value == "http://one"
+
+
+async def test_missing_variable_is_reported(tmp_path):
+    storage = Storage(tmp_path)
+    storage.save_environment(Environment("dev", {}))
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        app.query_one("#url", Input).value = "{{base}}/x"
+        await pilot.press("enter")
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        assert "base" in str(app.query_one("#status", Static).render())
+
+
+async def test_quit_without_changes(tmp_path):
+    app = HitmanApp(Storage(tmp_path))
+    async with app.run_test() as pilot:
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+    assert not app.is_running
+
+
+async def test_quit_from_dialog_still_guards_changes(tmp_path):
+    app = HitmanApp(Storage(tmp_path))
+    async with app.run_test(size=(120, 40)) as pilot:
+        app.query_one("#url", Input).value = "http://draft"
+        await pilot.press("f3")
+        await pilot.pause()
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+        assert isinstance(app.screen, ConfirmScreen)
+        assert len(app.screen_stack) == 2
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.is_running
+        assert app.query_one("#url", Input).value == "http://draft"
