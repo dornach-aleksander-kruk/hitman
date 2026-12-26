@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 792 240" role="img" aria-label="Hitman">
+  <rect width="792" height="240" rx="36" fill="#14161c"/>
+  <g transform="translate(125 120) scale(0.9)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="66" stroke="#ff4757" stroke-width="10" stroke-linecap="butt" stroke-dasharray="79.67 24" stroke-dashoffset="-12"/>
+    <path d="M0-88V-50M0 88V50M-88 0H-50M88 0H50" stroke="#ff4757" stroke-width="10"/>
+    <path d="M-24-19-5 0-24 19" stroke="#f4f1ea" stroke-width="11"/>
+    <path d="M6 20H27" stroke="#f4f1ea" stroke-width="11"/>
+  </g>
+  <clipPath id="letters"><rect x="-20" y="-7" width="600" height="94"/></clipPath>
+  <g transform="translate(250 80)" clip-path="url(#letters)" fill="none" stroke="#f4f1ea" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter">
+    <path transform="translate(0 0)" d="M0 0V80M52 0V80M0 40H52"/>
+    <rect x="85" y="-7" width="20" height="94" fill="#ff4757" stroke="none"/>
+    <path transform="translate(138 0)" d="M0 0H56M28 0V80"/>
+    <path transform="translate(228 0)" d="M0 80V0L34 46 68 0V80"/>
+    <path transform="translate(330 0)" d="M-8 100 32 0 72 100M14 56H50"/>
+    <path transform="translate(428 0)" d="M0 80V0L54 80V0"/>
+  </g>
+</svg>

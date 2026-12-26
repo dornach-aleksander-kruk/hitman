@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Hitman">
+  <rect width="256" height="256" rx="56" fill="#14161c"/>
+  <g transform="translate(128 128) scale(1.05)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="66" stroke="#ff4757" stroke-width="10" stroke-linecap="butt" stroke-dasharray="79.67 24" stroke-dashoffset="-12"/>
+    <path d="M0-88V-50M0 88V50M-88 0H-50M88 0H50" stroke="#ff4757" stroke-width="10"/>
+    <path d="M-24-19-5 0-24 19" stroke="#f4f1ea" stroke-width="11"/>
+    <path d="M6 20H27" stroke="#f4f1ea" stroke-width="11"/>
+  </g>
+</svg>
