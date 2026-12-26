@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from hitman.models import Auth, KeyValue, Request
 
-_PLACEHOLDER = re.compile(r"\{\{\s*([\w.-]+)\s*\}\}")
+_PLACEHOLDER = re.compile(r"\{\{\s*([^{}\s](?:[^{}\n]*[^{}\s])?)\s*\}\}")
 _MAX_DEPTH = 10
 
 
