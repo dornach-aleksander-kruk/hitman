@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="Hitman" width="520">
+</p>
+
+<p align="center">
+  <b>A REST client that lives in your terminal.</b><br>
+  Like Postman, but keyboard-driven, with your requests in plain YAML files.
+</p>
+
+<p align="center">
+  <a href="https://github.com/dornach-aleksander-kruk/hitman/actions/workflows/ci.yml"><img src="https://github.com/dornach-aleksander-kruk/hitman/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-blue" alt="Python 3.12+">
+</p>
+
+![Hitman sending a POST request and showing the JSON response](assets/screenshot.png)
+
+## Features
+
+- **REST requests**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTIONS`
+- **Everything you need to edit**: query params, headers, bearer and basic auth, JSON, text and form bodies
+- **Environments**: write `{{base}}/users` once, then switch between dev and production
+- **Readable responses**: status, time, size, headers and highlighted JSON
+- **Plain files**: one YAML file per request, no account and no cloud
+
+## Installation
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```bash
+uv tool install git+https://github.com/dornach-aleksander-kruk/hitman
+hitman
+```
+
+## Quick start
+
+1. Press `F3`, name the environment `dev` and add a variable:
+
+   ```
+   base=https://jsonplaceholder.typicode.com
+   ```
+
+2. Type `{{base}}/users/1` in the URL field and press `Enter`.
+3. Press `Ctrl+S` to save the request to a collection.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+R` | Send the request (`Enter` in the URL field works too) |
+| `Ctrl+S` | Save the request |
+| `Ctrl+N` | New request |
+| `F2` | Edit the selected environment |
+| `F3` | New environment |
+| `F4` | Go to the request list |
+| `F8` | Delete the open request |
+| `Tab` / `Shift+Tab` | Next / previous field |
+| `Ctrl+Q` | Quit |
+
+## Editing requests
+
+Params, headers and form bodies are plain text, one entry per line. Start a line with `#` to switch it
+off without deleting it:
+
+```
+Accept: application/json
+# X-Debug: true
+```
+
+`{{name}}` works in the URL, params, headers, auth and body. Variables can refer to other variables.
+If one is missing, Hitman tells you which and doesn't send the request.
+
+## Where your data lives
+
+On Linux, everything is in `~/.local/share/hitman`; `hitman --help` shows the path on your system.
+Use `--dir` to keep requests somewhere else, for example next to your project:
+
+```bash
+hitman --dir ./api
+```
+
+```
+api/
+├── collections/
+│   └── users/
+│       └── Create user.yaml
+└── environments/
+    └── dev.yaml
+```
+
+> [!WARNING]
+> Tokens and passwords are stored as plain text, in files only your user can read.
+> Keep secrets in environments, refer to them as `{{token}}`, and add `environments/` to
+> `.gitignore` before you commit a collection.
+
+## Development
+
+```bash
+git clone https://github.com/dornach-aleksander-kruk/hitman
+cd hitman
+uv run hitman
+./check.sh   # lint, format, types and tests, the same checks as CI
+```
+
+Hitman is built with [Textual](https://textual.textualize.io) and [HTTPX](https://www.python-httpx.org).
+Tests are split into `tests/unit`, `tests/integration` (the UI, driven by Textual's pilot) and
+`tests/e2e` (the real command in a pseudo-terminal).
+
+## Roadmap
+
+- Response tests: assertions on status, headers and body
+- MCP server
+- Renaming and moving requests
