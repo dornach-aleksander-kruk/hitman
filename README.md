@@ -20,6 +20,8 @@
 - **Everything you need to edit**: query params, headers, bearer and basic auth, JSON, text and form bodies
 - **Environments**: write `{{base}}/users` once, then switch between dev and production
 - **Readable responses**: status, time, size, headers and highlighted JSON
+- **Response tests**: check status, time, headers and JSON with one line each
+- **MCP server**: let AI agents run your saved requests, with environment values kept hidden
 - **Plain files**: one YAML file per request, no account and no cloud
 
 ## Installation
@@ -53,6 +55,7 @@ hitman
 | `F3` | New environment |
 | `F4` | Go to the request list |
 | `F8` | Delete the open request |
+| `F9` | Rename the open request or move it to another collection |
 | `Tab` / `Shift+Tab` | Next / previous field |
 | `Ctrl+Q` | Quit |
 
@@ -68,6 +71,43 @@ Accept: application/json
 
 `{{name}}` works in the URL, params, headers, auth and body. Variables can refer to other variables.
 If one is missing, Hitman tells you which and doesn't send the request.
+
+## Testing responses
+
+Write tests in the **Tests** tab, one per line. They run every time you send the request.
+
+```
+status == 200
+time < 500
+header content-type contains json
+json user.name == "Ada"
+json items.length > 0
+json items[0].id == {{id}}
+json error missing
+```
+
+| Part | Options |
+| --- | --- |
+| What to check | `status`, `time` (ms), `body`, `header <name>`, `json <path>` |
+| How | `==` `!=` `<` `<=` `>` `>=` `contains` `exists` `missing` |
+
+## Using Hitman from AI agents
+
+`hitman mcp` starts an [MCP](https://modelcontextprotocol.io) server on stdio. In Claude Code:
+
+```bash
+claude mcp add hitman -- hitman mcp
+```
+
+Agents can list, read and send your saved requests, and see the test results. They see the names of
+environment variables, not their values, and credentials typed directly into auth fields or headers are
+masked. A secret can still reach the agent if it is in a URL or a body, or if the API sends it back.
+
+`hitman mcp --allow-write` also lets agents save requests.
+
+> [!WARNING]
+> An agent that can save requests chooses where they go, so it could send your `{{token}}` to any
+> server. Use `--allow-write` only with agents and data you trust.
 
 ## Where your data lives
 
@@ -101,15 +141,10 @@ uv run hitman
 ./check.sh   # lint, format, types and tests, the same checks as CI
 ```
 
-Hitman is built with [Textual](https://textual.textualize.io) and [HTTPX](https://www.python-httpx.org).
-Tests are split into `tests/unit`, `tests/integration` (the UI, driven by Textual's pilot) and
-`tests/e2e` (the real command in a pseudo-terminal).
-
-## Roadmap
-
-- Response tests: assertions on status, headers and body
-- MCP server
-- Renaming and moving requests
+Hitman is built with [Textual](https://textual.textualize.io),
+the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and [HTTPX](https://www.python-httpx.org).
+Tests are split into `tests/unit`, `tests/integration` (the UI and the MCP server) and
+`tests/e2e` (the real command in a terminal).
 
 ## License
 
