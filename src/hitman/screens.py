@@ -74,6 +74,55 @@ class SaveScreen(ModalScreen[tuple[str, str] | None]):
         self.dismiss((collection, name))
 
 
+class ImportScreen(ModalScreen[str | None]):
+    """Ask what to import."""
+
+    BINDINGS = [("escape", "dismiss(None)", "Cancel")]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog"):
+            yield Label("Import from Postman")
+            yield Label("Exported collection or environment, or a folder with all of them")
+            yield Input(placeholder="~/Downloads/My API.postman_collection.json", id="path")
+            with Horizontal(classes="buttons"):
+                yield Button("Cancel", id="cancel")
+                yield Button("Import", id="import", variant="primary")
+
+    @on(Button.Pressed, "#cancel")
+    def cancel(self) -> None:
+        self.dismiss(None)
+
+    @on(Input.Submitted)
+    @on(Button.Pressed, "#import")
+    def submit(self) -> None:
+        self.dismiss(self.query_one("#path", Input).value)
+
+
+class ReportScreen(ModalScreen[None]):
+    """Show a longer text."""
+
+    BINDINGS = [("escape", "dismiss", "Close")]
+
+    def __init__(self, title: str, text: str) -> None:
+        super().__init__()
+        self.report_title = title
+        self.text = text
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog"):
+            yield Label(self.report_title)
+            yield TextArea(self.text, read_only=True, id="report")
+            with Horizontal(classes="buttons"):
+                yield Button("Close", id="close", variant="primary")
+
+    def on_mount(self) -> None:
+        self.query_one("#close").focus()
+
+    @on(Button.Pressed)
+    def close(self) -> None:
+        self.dismiss()
+
+
 class EnvironmentScreen(ModalScreen[Environment | Literal["delete"] | None]):
     """Edit one environment. Returns the new version, or "delete"."""
 

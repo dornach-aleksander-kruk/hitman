@@ -148,3 +148,23 @@ async def test_delete_environment(tmp_path):
         await pilot.pause()
         assert storage.list_environments() == []
         assert select.value is Select.NULL
+
+
+async def test_import_from_postman(tmp_path):
+    source = tmp_path / "api.json"
+    request = {"method": "GET", "url": "http://x"}
+    items = [{"name": "List", "request": request}]
+    source.write_text(json.dumps({"info": {"name": "Shop"}, "item": items}))
+    storage = Storage(tmp_path / "data")
+    app = HitmanApp(storage)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("f5")
+        await pilot.pause()
+        app.screen.query_one("#path", Input).value = str(source)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert "Collection Shop: 1 requests" in app.screen.query_one("#report", TextArea).text
+        await pilot.press("escape")
+        await pilot.pause()
+        tree = app.query_one("#requests", Tree)
+        assert [str(node.label) for node in tree.root.children] == ["Shop"]

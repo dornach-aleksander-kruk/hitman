@@ -21,6 +21,7 @@
 - **Environments**: write `{{base}}/users` once, then switch between dev and production
 - **Readable responses**: status, time, size, headers and highlighted JSON
 - **Response tests**: check status, time, headers and JSON with one line each
+- **Postman import**: bring your collections and environments with you
 - **MCP server**: let AI agents run your saved requests, with environment values kept hidden
 - **Plain files**: one YAML file per request, no account and no cloud
 
@@ -54,6 +55,7 @@ hitman
 | `F2` | Edit the selected environment |
 | `F3` | New environment |
 | `F4` | Go to the request list |
+| `F5` | Import from Postman |
 | `F8` | Delete the open request |
 | `F9` | Rename the open request or move it to another collection |
 | `Tab` / `Shift+Tab` | Next / previous field |
@@ -71,6 +73,24 @@ Accept: application/json
 
 `{{name}}` works in the URL, params, headers, auth and body. Variables can refer to other variables.
 If one is missing, Hitman tells you which and doesn't send the request.
+
+## Importing from Postman
+
+Export your collection (Collection v2.1) and environments from Postman, then press `F5` and give the
+path to a file, or to a folder with all of them. From the command line:
+
+```bash
+hitman import "My API.postman_collection.json" dev.postman_environment.json
+```
+
+- Nothing is overwritten: importing the same collection again creates `My API (2)`.
+- Folders become collections, for example `My API - Users`.
+- Auth set on a collection or folder is copied to its requests.
+- Import environments together with the collection: its own variables are then added to each of them.
+- Scripts, file uploads and some auth types are not supported. After the import you get a list of
+  requests to check.
+
+Exported files can contain real tokens, so delete them when you are done.
 
 ## Testing responses
 

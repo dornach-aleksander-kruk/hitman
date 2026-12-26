@@ -24,11 +24,18 @@ from textual.widgets import (
 
 from hitman.assertions import TestResult
 from hitman.http_client import RequestError, pretty_body
+from hitman.importer import ImportFailedError, import_postman, parse_typed_paths
 from hitman.kvtext import format_pairs, parse_pairs
 from hitman.logo import LOGO
 from hitman.models import AUTH_TYPES, BODY_TYPES, METHODS, Auth, Request, Response
 from hitman.runner import run_request
-from hitman.screens import ConfirmScreen, EnvironmentScreen, SaveScreen
+from hitman.screens import (
+    ConfirmScreen,
+    EnvironmentScreen,
+    ImportScreen,
+    ReportScreen,
+    SaveScreen,
+)
 from hitman.storage import Storage, StorageError
 from hitman.variables import UnresolvedVariablesError
 
@@ -58,6 +65,7 @@ class HitmanApp(App[None]):
         ("f2", "edit_environment", "Edit env"),
         ("f3", "new_environment", "New env"),
         ("f4", "focus_requests", "Requests"),
+        ("f5", "import", "Import"),
         ("f8", "delete", "Delete"),
         ("f9", "rename", "Rename"),
     ]
@@ -263,6 +271,21 @@ class HitmanApp(App[None]):
         self._saved.name = target[1]
         self.sub_title = " / ".join(target)
         self._reload_tree()
+
+    @work(group="dialog", exclusive=True)
+    async def action_import(self) -> None:
+        typed = await self.push_screen_wait(ImportScreen())
+        paths = parse_typed_paths(typed or "")
+        if not paths:
+            return
+        try:
+            summary = import_postman(paths, self.storage)
+        except ImportFailedError as error:
+            self._error(error)
+            return
+        self._reload_tree()
+        self._reload_environments(self._active_environment())
+        await self.push_screen_wait(ReportScreen("Imported from Postman", summary))
 
     def action_focus_requests(self) -> None:
         self.query_one("#requests").focus()

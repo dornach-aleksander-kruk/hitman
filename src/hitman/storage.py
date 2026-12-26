@@ -20,7 +20,7 @@ import yaml
 
 from hitman.models import AUTH_TYPES, BODY_TYPES, METHODS, Auth, Environment, KeyValue, Request
 
-_INVALID_NAME = re.compile(r'[/\\:*?"<>|\x00-\x1f]')
+INVALID_NAME = re.compile(r'[/\\:*?"<>|\x00-\x1f]')
 
 
 class StorageError(Exception):
@@ -41,7 +41,7 @@ _Dumper.add_representer(str, _represent_str)
 
 def validate_name(name: str) -> str:
     name = name.strip()
-    if not name or name.startswith(".") or _INVALID_NAME.search(name):
+    if not name or name.startswith(".") or INVALID_NAME.search(name):
         raise StorageError(f"Invalid name: {name!r}")
     return name
 

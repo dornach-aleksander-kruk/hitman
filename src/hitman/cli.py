@@ -27,6 +27,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         action="store_true",
         help="let agents save requests; they can then send your variables to any URL",
     )
+    import_command = commands.add_parser("import", help="import Postman files")
+    import_command.add_argument(
+        "paths",
+        nargs="+",
+        type=Path,
+        metavar="path",
+        help="exported collection or environment, or a folder with them",
+    )
     args = parser.parse_args(argv)
     storage = Storage(args.dir.expanduser())
 
@@ -35,6 +43,13 @@ def main(argv: Sequence[str] | None = None) -> None:
         from hitman.mcp_server import create_server
 
         create_server(storage, allow_write=args.allow_write).run()
+    elif args.command == "import":
+        from hitman.importer import ImportFailedError, import_postman
+
+        try:
+            print(import_postman(args.paths, storage))
+        except ImportFailedError as error:
+            parser.exit(1, f"{error}\n")
     else:
         from hitman.app import HitmanApp
 
