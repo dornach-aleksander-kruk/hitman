@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from rich.text import Text
 from textual import on, work
 from textual.app import App, ComposeResult
@@ -20,15 +22,25 @@ from textual.widgets import (
     Tree,
 )
 
-from hitman.http_client import RequestError, pretty_body, send
+from hitman.assertions import TestResult
+from hitman.http_client import RequestError, pretty_body
 from hitman.kvtext import format_pairs, parse_pairs
 from hitman.models import AUTH_TYPES, BODY_TYPES, METHODS, Auth, Request, Response
+from hitman.runner import run_request
 from hitman.screens import ConfirmScreen, EnvironmentScreen, SaveScreen
 from hitman.storage import Storage, StorageError
-from hitman.variables import UnresolvedVariablesError, resolve_request
+from hitman.variables import UnresolvedVariablesError
 
 # Highlighting very large responses would freeze the UI.
 _MAX_HIGHLIGHTED_CHARS = 300_000
+
+_TESTS_HELP = """\
+One test per line (# disables a line):
+status == 200
+time < 500
+header content-type contains json
+json user.name == "Ada"
+json items.length > 0"""
 
 RequestKey = tuple[str, str]
 
@@ -77,12 +89,16 @@ class HitmanApp(App[None]):
                     with TabPane("Body"):
                         yield Select[str].from_values(BODY_TYPES, allow_blank=False, id="body-type")
                         yield TextArea(id="body", placeholder="Body (form: name=value per line)")
+                    with TabPane("Tests"):
+                        yield TextArea(id="tests", placeholder=_TESTS_HELP)
                 yield Static("No response yet", id="status", markup=False)
                 with TabbedContent(id="response"):
                     with TabPane("Response"):
                         yield TextArea(id="response-body", read_only=True)
                     with TabPane("Response headers"):
                         yield TextArea(id="response-headers", read_only=True)
+                    with TabPane("Test results"):
+                        yield TextArea(id="test-results", read_only=True)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -107,6 +123,7 @@ class HitmanApp(App[None]):
         self.query_one("#password", Input).value = request.auth.password
         self.query_one("#body-type", Select).value = request.body_type
         self.query_one("#body", TextArea).text = request.body
+        self.query_one("#tests", TextArea).text = "\n".join(request.tests)
         self._show_response("No response yet")
         self.sub_title = " / ".join(key) if key else "New request"
         self._saved = self._read_form()
@@ -126,6 +143,7 @@ class HitmanApp(App[None]):
             ),
             body_type=str(self.query_one("#body-type", Select).value),
             body=self.query_one("#body", TextArea).text,
+            tests=self.query_one("#tests", TextArea).text.splitlines(),
         )
 
     async def _may_discard(self) -> bool:
@@ -311,7 +329,7 @@ class HitmanApp(App[None]):
         try:
             name = self._active_environment()
             variables = self.storage.load_environment(name).variables if name else {}
-            response = await send(resolve_request(self._read_form(), variables))
+            response, results = await run_request(self._read_form(), variables)
         except (StorageError, UnresolvedVariablesError, RequestError) as error:
             self._show_response(str(error), "error")
             return
@@ -319,9 +337,20 @@ class HitmanApp(App[None]):
             f"{response.status} {response.reason}  "
             f"{response.elapsed_ms:.0f} ms  {response.size:,} B"
         )
-        self._show_response(summary, "success" if response.status < 400 else "error", response)
+        succeeded = response.status < 400
+        if results:  # the tests decide: an expected 404 is a success
+            passed = sum(result.passed for result in results)
+            succeeded = passed == len(results)
+            summary += f"  Tests: {passed}/{len(results)} passed"
+        self._show_response(summary, "success" if succeeded else "error", response, results)
 
-    def _show_response(self, status: str, kind: str = "", response: Response | None = None) -> None:
+    def _show_response(
+        self,
+        status: str,
+        kind: str = "",
+        response: Response | None = None,
+        results: Sequence[TestResult] = (),
+    ) -> None:
         label = self.query_one("#status", Static)
         label.update(status)
         label.set_classes(kind)
@@ -332,6 +361,10 @@ class HitmanApp(App[None]):
         headers = response.headers if response else []
         self.query_one("#response-headers", TextArea).text = "\n".join(
             f"{key}: {value}" for key, value in headers
+        )
+        self.query_one("#test-results", TextArea).text = "\n".join(
+            f"{'✓' if r.passed else '✗'} {r.test}{f'  ({r.detail})' if r.detail else ''}"
+            for r in results
         )
 
     def _error(self, error: Exception) -> None:

@@ -34,6 +34,7 @@ class Request:
     auth: Auth = field(default_factory=Auth)
     body_type: str = "none"
     body: str = ""
+    tests: list[str] = field(default_factory=list)
 
 
 @dataclass

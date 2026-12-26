@@ -82,6 +82,7 @@ class Storage:
                 auth=Auth(**{k: _text(v) for k, v in (data.get("auth") or {}).items()}),
                 body_type=str(data.get("body_type", "none")),
                 body=_text(data.get("body")),
+                tests=_lines(data.get("tests")),
             )
         except (TypeError, KeyError, AttributeError) as error:
             raise StorageError(f"Invalid request file {path}: {error}") from error
@@ -186,6 +187,14 @@ class Storage:
 
 def _text(value: Any) -> str:
     return "" if value is None else str(value)
+
+
+def _lines(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise TypeError("tests must be a list")
+    return [_text(line) for line in value]
 
 
 def _pair(data: dict[str, Any]) -> KeyValue:

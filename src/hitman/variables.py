@@ -58,6 +58,7 @@ def resolve_request(request: Request, variables: Mapping[str, str]) -> Request:
         headers=sub_pairs(request.headers),
         auth=auth,
         body=sub(request.body) if request.body_type != "none" else "",
+        tests=[sub(line) for line in request.tests if not line.lstrip().startswith("#")],
     )
     if missing:
         raise UnresolvedVariablesError(missing)

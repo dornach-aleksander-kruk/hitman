@@ -25,6 +25,7 @@ async def test_create_environment_send_and_save(tmp_path, server_url):
         app.query_one("#params", TextArea).text = "page=2"
         app.query_one("#body-type", Select).value = "json"
         app.query_one("#body", TextArea).text = '{"a": 1}'
+        app.query_one("#tests", TextArea).text = "status == 201\njson method == GET"
         await pilot.press("ctrl+r")
         await pilot.pause()
         await app.workers.wait_for_complete()
@@ -32,6 +33,12 @@ async def test_create_environment_send_and_save(tmp_path, server_url):
         assert str(app.query_one("#status", Static).render()).startswith("201")
         shown = json.loads(app.query_one("#response-body", TextArea).text)
         assert shown == {"method": "POST", "path": "/users?page=2", "body": '{"a": 1}'}
+
+        assert "Tests: 1/2 passed" in str(app.query_one("#status", Static).render())
+        assert app.query_one("#test-results", TextArea).text.splitlines() == [
+            "✓ status == 201",
+            '✗ json method == GET  (got "POST")',
+        ]
 
         await pilot.press("ctrl+s")
         await pilot.pause()
